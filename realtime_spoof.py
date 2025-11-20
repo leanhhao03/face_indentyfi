@@ -8,12 +8,16 @@ MODEL_PATH = "face_pj/models/spoof_model.h5"
 model = load_model(MODEL_PATH)
 print("Loaded spoof detection model.")
 
+# Sử dụng Mediapipe Face Detection
 mp_face = mp.solutions.face_detection.FaceDetection(min_detection_confidence=0.5)
-
 
 cap = cv2.VideoCapture(0)
 if not cap.isOpened():
     raise RuntimeError("Cannot open webcam")
+
+
+REAL_THRESH = 0.6
+SPOOF_THRESH = 0.4
 
 while True:
     ret, frame = cap.read()
@@ -38,12 +42,23 @@ while True:
                 # Preprocess & predict
                 face_input = np.expand_dims(preprocess_for_model(face), axis=0)
                 pred = model.predict(face_input, verbose=0)[0][0]
-                label = "REAL" if pred > 0.5 else "SPOOF"
-                color = (0,255,0) if pred>0.5 else (0,0,255)
 
-                cv2.rectangle(frame, (x1,y1), (x1+bw, y1+bh), color, 2)
-                cv2.putText(frame, label, (x1, y1-10),
-                            cv2.FONT_HERSHEY_SIMPLEX, 1, color, 2)
+                # Xác định label & màu
+                if pred >= REAL_THRESH:
+                    label = "REAL"
+                    color = (0, 255, 0)
+                elif pred <= SPOOF_THRESH:
+                    label = "SPOOF"
+                    color = (0, 0, 255)
+                else:
+                    label = "UNCERTAIN"
+                    color = (0, 255, 255)
+
+                # Hiển thị label + xác suất
+                label_text = f"{label} ({pred*100:.1f}%)"
+                cv2.rectangle(frame, (x1, y1), (x1+bw, y1+bh), color, 2)
+                cv2.putText(frame, label_text, (x1, y1-10),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2)
 
     cv2.imshow("Realtime Spoof Detection", frame)
 

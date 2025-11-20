@@ -5,8 +5,6 @@ from sklearn.svm import SVC
 import joblib
 import os
 
-# load insightface model (ArcFace)
-# note insightface provides ready models; we'll use the default ONNX / model zoo loader
 from insightface import model_zoo
 
 class FaceRecognizer:
